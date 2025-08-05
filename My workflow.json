@@ -1,0 +1,363 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        96
+      ],
+      "id": "a65b46b2-f595-43d2-abe7-b85a861a05a9",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1N8KGhBY6ksj_ZBcze7f_MSvFyX1_DVwuMeZ6_M0rApQ",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "apollo-contacts-export (1)",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        144,
+        96
+      ],
+      "id": "2bb615c7-ebe9-453e-9ff0-8ccb37bc7e2b",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleApi": {
+          "id": "30fzRtWngWikU4J7",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Simple version - just validate and pass through\nconst output = [];\n\nfor (let i = 0; i < Math.min(items.length, 5); i++) {\n  const data = items[i].json;\n  \n  // Basic checks\n  if (data['Email'] && data['Email'].includes('@') && data['First Name']) {\n    output.push({\n      json: {\n        first_name: data['First Name'],\n        last_name: data['Last Name'] || '',\n        email: data['Email'],\n        company: data['Company'] || '',\n        title: data['Title'] || '',\n        industry: 'Business',\n        website: '',\n        status: 'new',\n        validation_status: 'valid'\n      }\n    });\n    \n    console.log(`Added: ${data['First Name']} - ${data['Email']}`);\n  }\n}\n\nconsole.log(`Returning ${output.length} leads`);\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        368,
+        96
+      ],
+      "id": "240a9cc8-5691-42a0-a717-97473c649682",
+      "name": "Filter & Validate Emails",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n  const leadData = item.json;\n\n  const companyName = leadData.company || 'Unknown Company';\n  const title = leadData.title || 'Professional';\n  const industry = leadData.industry || 'Business';\n\n  const companyInfo = `${companyName} - ${title} role in ${industry}`;\n\n  console.log('Generated company info:', companyInfo);\n\n  return {\n    json: {\n      ...leadData,\n      company_research: companyInfo\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        592,
+        96
+      ],
+      "id": "1e34bdea-5a7d-4e96-9457-d3f813288f80",
+      "name": "Extract Company Info"
+    },
+    {
+      "parameters": {
+        "amount": 25
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        176,
+        544
+      ],
+      "id": "5bf2c1f7-9659-4360-b558-f632457f4c10",
+      "name": "Wait",
+      "webhookId": "78e51726-684e-45a0-98c7-8fab81af06d8"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{$json.to || ''}}",
+        "subject": "={{$json.subject}}",
+        "emailType": "text",
+        "message": "={{$json.body}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        384,
+        544
+      ],
+      "id": "61169d10-525e-4989-8e6a-22f5494bde50",
+      "name": "Send a message",
+      "webhookId": "ec3b74b8-7b9b-45d7-9f49-696d81e906fe",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "boKB6sPjoolVkFL6",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Debug version to see all available data\nconsole.log('=== DEBUG LOG SUCCESS ===');\n\n// Check current input\nconsole.log('Current input ($json):', JSON.stringify($json, null, 2));\n\n// Check previous nodes\nconst nodeNames = ['Code', 'Format Email & Subject', 'Wait', 'Send a message'];\n\nnodeNames.forEach(nodeName => {\n  try {\n    const nodeData = $(nodeName).item.json;\n    console.log(`Data from \"${nodeName}\":`, JSON.stringify(nodeData, null, 2));\n  } catch (error) {\n    console.log(`Cannot access \"${nodeName}\":`, error.message);\n  }\n});\n\n// Check if there's lead data in the current context\nconsole.log('Available properties in $json:', Object.keys($json));\n\nreturn {\n  debug: true,\n  available_data: Object.keys($json),\n  timestamp: new Date().toISOString()\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        544
+      ],
+      "id": "17fd2b9f-983a-4e21-999c-bdbd8e4d716a",
+      "name": "Log Success"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Your actual contact information - CUSTOMIZE THESE:\nconst YOUR_INFO = {\n  name: \"Urwa Sajid\",\n  title: \"Software Engineer | AI/ML Expert\",\n  company: \"TechFlow Solutions\", // Update this with your company\n  phone: \"+92 300 1234567\", // Update with your actual phone\n  email: \"urwa@techflow.com\" // Update with your actual email\n};\n\nconst validItems = [];\nitems.forEach((item, index) => {\n  // Pull original lead data from merge\n  const leadData = item.json.leadData || item.json || {};\n  \n  // Try multiple locations for email in case structure changes\n  const email = (leadData.email || item.json.email || '').trim();\n  if (!email) {\n    console.log(`Skipping lead at index ${index} — missing email`);\n    return; // skip this lead\n  }\n  \n  const firstName = leadData.first_name || 'there';\n  const company = leadData.company || 'your company';\n  \n  // Get AI response and clean it up AGGRESSIVELY\n  let aiResponse = item.json.choices?.[0]?.message?.content || \n    'I wanted to reach out regarding your business and see how we might be able to help you grow.';\n  \n  console.log(\"Original AI Response:\", aiResponse);\n  \n  // AGGRESSIVE cleaning of AI response\n  aiResponse = aiResponse\n    // Remove any greeting patterns\n    .replace(/^(Hi|Hello|Dear)\\s+[^,\\n!.?]*[,\\n!.?]\\s*/gi, '')\n    .replace(/^(Hi|Hello|Dear)\\s+\\w+[,\\s]*/gi, '')\n    \n    // Remove subject line if AI included it\n    .replace(/^Subject:\\s*.*$/gmi, '')\n    \n    // Remove signature patterns\n    .replace(/Best regards[,.]?\\s*$/gmi, '')\n    .replace(/Sincerely[,.]?\\s*$/gmi, '')\n    .replace(/Thanks[,.]?\\s*$/gmi, '')\n    .replace(/Thank you[,.]?\\s*$/gmi, '')\n    \n    // Remove placeholder patterns\n    .replace(/\\[Your [^\\]]+\\]/g, '')\n    .replace(/\\[.*?\\]/g, '')\n    \n    // Remove signature blocks\n    .replace(/Best regards,?\\s*\\[?Your Name\\]?.*$/gis, '')\n    .replace(/---.*$/gs, '')\n    \n    // Clean up multiple line breaks\n    .replace(/\\n{3,}/g, '\\n\\n')\n    .replace(/^\\s+|\\s+$/g, '') // trim whitespace\n    .trim();\n  \n  console.log(\"Cleaned AI Response:\", aiResponse);\n  \n  const rowNumber = leadData.row_number || item.json.row_number || index + 2;\n  \n  // Enhanced subject line options\n  const subjectTemplates = [\n    `Quick question about ${company}`,\n    `${firstName}, idea for ${company}`,\n    `${company} growth opportunity`,\n    `Thought this might interest ${company}`,\n    `${firstName}, 2-minute favor?`,\n    `${company} + efficiency boost`,\n    `Quick chat about ${leadData.industry || 'your industry'}?`,\n    `Brief question for ${firstName}`,\n    `${company} optimization idea`\n  ];\n  \n  const randomSubject = subjectTemplates[Math.floor(Math.random() * subjectTemplates.length)];\n  \n  // Build the complete email with proper formatting\n  const emailBody = `Hi ${firstName},\n\n${aiResponse}\n\nBest regards,\n${YOUR_INFO.name}\n${YOUR_INFO.title}\n${YOUR_INFO.company}\n${YOUR_INFO.phone}\n${YOUR_INFO.email}\n\n---\nReply STOP to unsubscribe`;\n  \n  // Add to output list\n  validItems.push({\n    json: {\n      to: email,\n      subject: randomSubject,\n      body: emailBody,\n      leadData,\n      row_number: rowNumber\n    }\n  });\n});\n\nconsole.log(`✅ Emails ready for Gmail: ${validItems.length}`);\nreturn validItems;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        320
+      ],
+      "id": "d5c1455a-f6a5-441b-892b-54b09c8baa64",
+      "name": "Format Email & Subject"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "{\n  \"Authorization\": \"Bearer gsk_5kKgTvE0qljRAil9NhVeWGdyb3FY3eNwhbB72qvC9JohC9iYnHPTY\",\n  \"Content-Type\": \"application/json\"\n}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama3-8b-8192\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are an expert cold email writer. Write ONLY the middle body content of an email. DO NOT include: greetings (Hi/Hello/Dear), subject lines, signatures, contact info, or placeholders. Write ONLY the core message content between the greeting and signature.\"\n    },\n    {\n      \"role\": \"user\", \n      \"content\": \"Write the BODY CONTENT ONLY (no greeting, no signature) for a cold email to:\\n\\nRecipient: {{$json.first_name}} at {{$json.company}}\\nIndustry: {{$json.industry}}\\nWebsite: {{$json.website}}\\n\\nWrite 2-3 sentences that:\\n- Mention their company specifically\\n- Offer clear value\\n- End with a question\\n- DO NOT start with Hi/Hello/Dear\\n- DO NOT end with regards/signature\\n- Start directly with the message content\"\n    }\n  ],\n  \"temperature\": 0.7,\n  \"max_tokens\": 100\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1104,
+        96
+      ],
+      "id": "b771552d-8f39-468c-aac5-07ee289d7723",
+      "name": "Groq AI Email Generation",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "YFDzhirQgZsP7vgz",
+          "name": "Bearer Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1024,
+        320
+      ],
+      "id": "b280f5c4-8c2f-4b7c-8122-1ebd2f4993de",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "content": "DATA COLLECTION & VALIDATION",
+        "height": 272,
+        "width": 656,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -144,
+        0
+      ],
+      "typeVersion": 1,
+      "id": "51416aaf-2e2f-4457-9cb6-920feca3aa8e",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "COMPANY RESEARCH",
+        "height": 272,
+        "width": 208,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        544,
+        0
+      ],
+      "typeVersion": 1,
+      "id": "159e7205-b0a8-432f-9982-efc6c3703f4d",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "AI EMAIL GENERATION",
+        "height": 480,
+        "width": 560,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        880,
+        0
+      ],
+      "typeVersion": 1,
+      "id": "f0946096-6606-4c4c-8ed1-b5da8363a416",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "AI EMAIL GENERATION",
+        "height": 320,
+        "width": 704,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        96,
+        384
+      ],
+      "typeVersion": 1,
+      "id": "a8b2ce3b-1e5f-4ee6-85a2-3ce988e18ae8",
+      "name": "Sticky Note2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Filter & Validate Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter & Validate Emails": {
+      "main": [
+        [
+          {
+            "node": "Extract Company Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Company Info": {
+      "main": [
+        [
+          {
+            "node": "Groq AI Email Generation",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Log Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Email & Subject": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq AI Email Generation": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Format Email & Subject",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "6c0191d4-8dc3-4138-b0d8-db9a0e8dcc17",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3a441707443b0963d002d70e83d1675fa1ea3297974bb7e75eabd3311966edd0"
+  },
+  "id": "3bzRmE5TqDnVSTEP",
+  "tags": []
+}
